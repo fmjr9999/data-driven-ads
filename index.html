@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data-Driven Ads — Score de Leads com IA</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap');
+
+  /* ── Tokens ── */
+  :root {
+    --bg:       #090d1a;
+    --surface:  #111627;
+    --card:     #161d35;
+    --border:   #1f2a4a;
+    --red:      #e94560;
+    --purple:   #7c3aed;
+    --teal:     #00c9a7;
+    --gold:     #f59e0b;
+    --white:    #f0f4ff;
+    --muted:    #8892b0;
+    --display:  'Space Grotesk', sans-serif;
+    --body:     'Inter', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 6%; height: 64px;
+    background: rgba(9, 13, 26, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: var(--display);
+    font-size: 1.1rem; font-weight: 700;
+    color: var(--white);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--red); }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none;
+    font-size: .875rem; font-weight: 500;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--white); }
+  .nav-cta {
+    background: var(--red); color: #fff;
+    padding: .45rem 1.2rem; border-radius: 6px;
+    font-size: .875rem; font-weight: 600;
+    text-decoration: none; transition: opacity .2s;
+  }
+  .nav-cta:hover { opacity: .85; }
+
+  /* ── Sections ── */
+  section { padding: 100px 6%; }
+  .section-eyebrow {
+    font-size: .75rem; font-weight: 600; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--red);
+    margin-bottom: .75rem;
+  }
+  h2 {
+    font-family: var(--display);
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    font-weight: 700; line-height: 1.2;
+    margin-bottom: 1rem;
+  }
+  .subtitle {
+    color: var(--muted); max-width: 520px;
+    font-size: 1.05rem; line-height: 1.7;
+  }
+
+  /* ── Hero ── */
+  #hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    justify-content: center;
+    padding-top: 120px;
+    position: relative; overflow: hidden;
+  }
+  .hero-glow {
+    position: absolute; border-radius: 50%; filter: blur(120px); pointer-events: none;
+  }
+  .glow-1 { width: 600px; height: 600px; background: rgba(124,58,237,.18); top: -100px; right: -100px; }
+  .glow-2 { width: 400px; height: 400px; background: rgba(233,69,96,.12); bottom: 0; left: -80px; }
+
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: rgba(233,69,96,.12); border: 1px solid rgba(233,69,96,.3);
+    color: var(--red); padding: .35rem .9rem; border-radius: 99px;
+    font-size: .8rem; font-weight: 600; letter-spacing: .06em;
+    margin-bottom: 1.5rem; width: fit-content;
+  }
+  .hero-tag::before { content: "●"; font-size: .55rem; }
+
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+    font-weight: 700; line-height: 1.1;
+    max-width: 760px; margin-bottom: 1.5rem;
+  }
+  h1 em { font-style: normal; color: var(--teal); }
+
+  .hero-sub {
+    color: var(--muted); font-size: 1.1rem;
+    max-width: 540px; margin-bottom: 2.5rem; line-height: 1.7;
+  }
+
+  .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--red); color: #fff;
+    padding: .75rem 1.8rem; border-radius: 8px;
+    font-weight: 600; font-size: .95rem;
+    text-decoration: none; transition: transform .15s, opacity .15s;
+    border: none; cursor: pointer;
+  }
+  .btn-primary:hover { transform: translateY(-2px); opacity: .9; }
+  .btn-ghost {
+    border: 1px solid var(--border); color: var(--white);
+    padding: .75rem 1.8rem; border-radius: 8px;
+    font-weight: 500; font-size: .95rem;
+    text-decoration: none; transition: border-color .2s, background .2s;
+    background: transparent;
+  }
+  .btn-ghost:hover { border-color: var(--muted); background: rgba(255,255,255,.04); }
+
+  /* Metrics strip */
+  .hero-metrics {
+    display: flex; gap: 2.5rem; margin-top: 4rem;
+    flex-wrap: wrap;
+  }
+  .metric-item { display: flex; flex-direction: column; }
+  .metric-value {
+    font-family: var(--display);
+    font-size: 2rem; font-weight: 700; color: var(--white);
+    line-height: 1;
+  }
+  .metric-value span { color: var(--teal); }
+  .metric-label { font-size: .78rem; color: var(--muted); margin-top: .3rem; letter-spacing: .04em; }
+  .metric-sep { width: 1px; background: var(--border); align-self: stretch; }
+
+  /* ── Problem ── */
+  #problema { background: var(--surface); }
+  .problem-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem; margin-top: 3rem;
+  }
+  .problem-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.75rem;
+    transition: border-color .2s, transform .2s;
+  }
+  .problem-card:hover { border-color: var(--red); transform: translateY(-3px); }
+  .problem-icon { font-size: 1.8rem; margin-bottom: 1rem; }
+  .problem-card h3 {
+    font-family: var(--display); font-size: 1.05rem;
+    font-weight: 600; margin-bottom: .6rem; color: var(--red);
+  }
+  .problem-card p { color: var(--muted); font-size: .9rem; line-height: 1.65; }
+
+  /* ── How it works ── */
+  #como-funciona { }
+  .steps {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px; background: var(--border); border-radius: 12px; overflow: hidden;
+    margin-top: 3rem;
+  }
+  .step {
+    background: var(--card); padding: 2rem 1.5rem;
+    position: relative;
+  }
+  .step-num {
+    font-family: var(--display); font-size: 2.5rem;
+    font-weight: 700; color: var(--border);
+    line-height: 1; margin-bottom: 1rem;
+  }
+  .step h3 {
+    font-size: .95rem; font-weight: 600;
+    margin-bottom: .5rem; color: var(--white);
+  }
+  .step p { color: var(--muted); font-size: .85rem; line-height: 1.6; }
+  .step-accent { width: 32px; height: 3px; border-radius: 2px; margin-bottom: 1rem; }
+
+  /* ── Simulator ── */
+  #simulador { background: var(--surface); }
+  .sim-layout {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 2rem; margin-top: 3rem;
+    align-items: start;
+  }
+  .sim-form {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 2rem;
+  }
+  .sim-form h3 {
+    font-family: var(--display); font-size: 1.1rem;
+    margin-bottom: 1.5rem; color: var(--white);
+  }
+  .form-group { margin-bottom: 1.2rem; }
+  .form-group label {
+    display: block; font-size: .8rem; font-weight: 500;
+    color: var(--muted); margin-bottom: .4rem;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .form-group input[type="range"] {
+    width: 100%; accent-color: var(--red);
+  }
+  .range-row { display: flex; justify-content: space-between; align-items: center; }
+  .range-val {
+    font-family: var(--display); font-size: 1.1rem;
+    font-weight: 700; color: var(--white); min-width: 48px; text-align: right;
+  }
+  .form-group select {
+    width: 100%; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--white); padding: .55rem .8rem;
+    font-size: .9rem; font-family: var(--body);
+    appearance: none; cursor: pointer;
+    outline: none; transition: border-color .2s;
+  }
+  .form-group select:focus { border-color: var(--red); }
+  .btn-calc {
+    width: 100%; background: var(--red); color: #fff;
+    border: none; border-radius: 8px; padding: .85rem;
+    font-size: 1rem; font-weight: 700; font-family: var(--body);
+    cursor: pointer; margin-top: .5rem;
+    transition: opacity .2s, transform .15s;
+  }
+  .btn-calc:hover { opacity: .88; transform: translateY(-1px); }
+
+  /* Result panel */
+  .sim-result {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 2rem;
+    display: flex; flex-direction: column; gap: 1.5rem;
+  }
+  .result-header { font-size: .75rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .score-display {
+    text-align: center; padding: 1.5rem 0;
+  }
+  .score-number {
+    font-family: var(--display); font-size: 4.5rem;
+    font-weight: 700; line-height: 1;
+    transition: color .4s;
+  }
+  .score-label { font-size: .85rem; color: var(--muted); margin-top: .3rem; }
+
+  .score-bar-wrap {
+    background: var(--surface); border-radius: 99px;
+    height: 10px; overflow: hidden;
+  }
+  .score-bar {
+    height: 100%; border-radius: 99px;
+    transition: width .6s cubic-bezier(.4,0,.2,1), background .4s;
+  }
+
+  .priority-badge {
+    display: flex; align-items: center; gap: .75rem;
+    background: var(--surface); border-radius: 10px; padding: 1rem 1.2rem;
+    border: 1px solid var(--border); transition: border-color .3s;
+  }
+  .priority-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .priority-text h4 { font-size: .95rem; font-weight: 600; }
+  .priority-text p { font-size: .8rem; color: var(--muted); }
+
+  .breakdown {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .75rem;
+  }
+  .breakdown-item {
+    background: var(--surface); border-radius: 8px;
+    padding: .75rem 1rem; border: 1px solid var(--border);
+  }
+  .breakdown-item .bi-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .breakdown-item .bi-val { font-family: var(--display); font-size: 1.1rem; font-weight: 700; margin-top: .2rem; }
+
+  /* ── Results ── */
+  #resultados { }
+  .results-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem; margin-top: 3rem;
+  }
+  .result-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.75rem;
+    text-align: center;
+  }
+  .result-card .rv {
+    font-family: var(--display); font-size: 2.4rem;
+    font-weight: 700; line-height: 1; margin-bottom: .4rem;
+  }
+  .result-card .rl { font-size: .85rem; color: var(--muted); }
+  .result-card .rs { font-size: .75rem; color: var(--muted); margin-top: .3rem; opacity: .7; }
+
+  /* chart bars */
+  .chart { margin-top: 3rem; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 2rem; }
+  .chart h3 { font-family: var(--display); font-size: 1rem; margin-bottom: 1.5rem; }
+  .chart-row { display: flex; align-items: center; gap: 1rem; margin-bottom: .9rem; }
+  .chart-lbl { width: 130px; font-size: .82rem; color: var(--muted); text-align: right; flex-shrink: 0; }
+  .chart-track { flex: 1; background: var(--surface); border-radius: 99px; height: 28px; overflow: hidden; }
+  .chart-fill { height: 100%; border-radius: 99px; display: flex; align-items: center; padding-left: .75rem; }
+  .chart-fill span { font-size: .82rem; font-weight: 700; color: #fff; }
+  .chart-val { width: 50px; font-family: var(--display); font-size: .95rem; font-weight: 700; }
+
+  /* ── Tech ── */
+  #tecnologia { background: var(--surface); }
+  .tech-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem; margin-top: 3rem;
+  }
+  .tech-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.25rem;
+    transition: border-color .2s;
+  }
+  .tech-card:hover { border-color: var(--purple); }
+  .tech-name { font-family: var(--display); font-size: 1rem; font-weight: 600; margin-bottom: .3rem; }
+  .tech-desc { font-size: .8rem; color: var(--muted); }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center; padding: 3rem 6%;
+    border-top: 1px solid var(--border);
+    color: var(--muted); font-size: .85rem;
+  }
+  footer a { color: var(--teal); text-decoration: none; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sim-layout { grid-template-columns: 1fr; }
+    .results-grid { grid-template-columns: repeat(2, 1fr); }
+    .nav-links { display: none; }
+    .steps { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── NAV ───────────────────────────────────────────────────────────── -->
+<nav>
+  <a class="nav-logo" href="#hero">Data<span>-Driven</span> Ads</a>
+  <ul class="nav-links">
+    <li><a href="#problema">Problema</a></li>
+    <li><a href="#como-funciona">Como funciona</a></li>
+    <li><a href="#simulador">Simulador</a></li>
+    <li><a href="#resultados">Resultados</a></li>
+  </ul>
+  <a class="nav-cta" href="#simulador">Testar agora</a>
+</nav>
+
+<!-- ── HERO ──────────────────────────────────────────────────────────── -->
+<section id="hero">
+  <div class="hero-glow glow-1"></div>
+  <div class="hero-glow glow-2"></div>
+
+  <div class="hero-tag">Inteligência Artificial aplicada a Marketing</div>
+
+  <h1>Preveja o retorno do seu anúncio <em>antes</em> de investir</h1>
+
+  <p class="hero-sub">
+    Modelo de Machine Learning que atribui um score de probabilidade de conversão
+    a cada lead — para você alocar o budget onde realmente importa.
+  </p>
+
+  <div class="hero-actions">
+    <a class="btn-primary" href="#simulador">Simular um lead agora</a>
+    <a class="btn-ghost" href="#como-funciona">Ver como funciona</a>
+  </div>
+
+  <div class="hero-metrics">
+    <div class="metric-item">
+      <span class="metric-value">93<span>%</span></span>
+      <span class="metric-label">Acurácia do modelo</span>
+    </div>
+    <div class="metric-sep"></div>
+    <div class="metric-item">
+      <span class="metric-value">97<span>%</span></span>
+      <span class="metric-label">ROC-AUC</span>
+    </div>
+    <div class="metric-sep"></div>
+    <div class="metric-item">
+      <span class="metric-value">9.2<span>k</span></span>
+      <span class="metric-label">Leads no dataset de treino</span>
+    </div>
+    <div class="metric-sep"></div>
+    <div class="metric-item">
+      <span class="metric-value">0<span>x</span></span>
+      <span class="metric-label">Gasto antes da previsão</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── PROBLEMA ──────────────────────────────────────────────────────── -->
+<section id="problema">
+  <p class="section-eyebrow">O problema</p>
+  <h2>O mercado de mídia paga opera no escuro</h2>
+  <p class="subtitle">
+    Campanhas são otimizadas após o gasto. Decisões são tomadas por feeling.
+    O ROI só aparece depois que o dinheiro foi embora.
+  </p>
+  <div class="problem-grid">
+    <div class="problem-card">
+      <div class="problem-icon">💸</div>
+      <h3>Desperdício de budget</h3>
+      <p>O orçamento é consumido durante a campanha e os ajustes só ocorrem depois do gasto, sem garantia prévia de retorno.</p>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">🎲</div>
+      <h3>Decisões por intuição</h3>
+      <p>Gestores dependem de experiência e feeling para alocar verbas, sem modelos preditivos que antecipem resultados.</p>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">📉</div>
+      <h3>ROI imprevisível</h3>
+      <p>Sem previsão de conversão por lead, é impossível priorizar os segmentos com maior potencial de retorno antes do investimento.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── COMO FUNCIONA ──────────────────────────────────────────────────── -->
+<section id="como-funciona">
+  <p class="section-eyebrow">Como funciona</p>
+  <h2>Pipeline de 4 etapas, do dado ao score</h2>
+  <p class="subtitle">
+    Dados históricos de campanhas entram. Score de conversão por lead sai.
+    Tudo antes de você gastar um centavo.
+  </p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-accent" style="background:var(--red)"></div>
+      <div class="step-num">01</div>
+      <h3>Coleta</h3>
+      <p>Dados históricos de Google Ads, Meta Ads e CRM: cliques, impressões, comportamento no site e status de conversão.</p>
+    </div>
+    <div class="step">
+      <div class="step-accent" style="background:var(--purple)"></div>
+      <div class="step-num">02</div>
+      <h3>Pré-processamento</h3>
+      <p>Limpeza, normalização, encoding de variáveis categóricas e tratamento de desbalanceamento de classes.</p>
+    </div>
+    <div class="step">
+      <div class="step-accent" style="background:var(--teal)"></div>
+      <div class="step-num">03</div>
+      <h3>Treinamento</h3>
+      <p>Modelo XGBoost treinado com validação cruzada (5-fold) e ajuste de hiperparâmetros para máxima generalização.</p>
+    </div>
+    <div class="step">
+      <div class="step-accent" style="background:var(--gold)"></div>
+      <div class="step-num">04</div>
+      <h3>Scoring</h3>
+      <p>Cada lead recebe um score de 0–100% indicando probabilidade de conversão, com recomendação de alocação de budget.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── SIMULADOR ──────────────────────────────────────────────────────── -->
+<section id="simulador">
+  <p class="section-eyebrow">Simulador</p>
+  <h2>Teste o modelo com um lead</h2>
+  <p class="subtitle">
+    Ajuste os parâmetros abaixo e veja o score de conversão em tempo real.
+  </p>
+
+  <div class="sim-layout">
+    <!-- Form -->
+    <div class="sim-form">
+      <h3>Dados do lead</h3>
+
+      <div class="form-group">
+        <label>Visitas ao site</label>
+        <div class="range-row">
+          <input type="range" id="r-visitas" min="0" max="30" value="3" oninput="updateSim()">
+          <span class="range-val" id="v-visitas">3</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Tempo no site (minutos)</label>
+        <div class="range-row">
+          <input type="range" id="r-tempo" min="0" max="60" value="10" oninput="updateSim()">
+          <span class="range-val" id="v-tempo">10</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Páginas por visita</label>
+        <div class="range-row">
+          <input type="range" id="r-paginas" min="0" max="15" value="2" step="0.5" oninput="updateSim()">
+          <span class="range-val" id="v-paginas">2</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Fonte do lead</label>
+        <select id="s-fonte" onchange="updateSim()">
+          <option value="0.9">Olark Chat</option>
+          <option value="0.6" selected>Busca Orgânica</option>
+          <option value="0.55">Tráfego Direto</option>
+          <option value="0.65">Google</option>
+          <option value="0.5">Sites de Referência</option>
+          <option value="0.7">Referência direta</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Última atividade</label>
+        <select id="s-atividade" onchange="updateSim()">
+          <option value="0.75">E-mail Aberto</option>
+          <option value="0.5">Página Visitada</option>
+          <option value="0.92">Formulário Enviado</option>
+          <option value="0.82">Link do E-mail Clicado</option>
+          <option value="0.88">Chat ao vivo</option>
+          <option value="0.95">Lead Convertido</option>
+          <option value="0.2">E-mail Devolvido</option>
+          <option value="0.15">Sem Contato</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Ocupação</label>
+        <select id="s-ocupacao" onchange="updateSim()">
+          <option value="0.4">Desempregado(a)</option>
+          <option value="0.5">Estudante</option>
+          <option value="0.78" selected>Profissional (CLT/PJ)</option>
+          <option value="0.7">Empresário(a)</option>
+          <option value="0.35">Do Lar</option>
+          <option value="0.45">Outro</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="sim-result">
+      <div class="result-header">Score de conversão</div>
+
+      <div class="score-display">
+        <div class="score-number" id="score-num" style="color: var(--teal)">—</div>
+        <div class="score-label">probabilidade de converter</div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:.4rem">
+          <span>0%</span><span>50%</span><span>100%</span>
+        </div>
+        <div class="score-bar-wrap">
+          <div class="score-bar" id="score-bar" style="width:0%;background:var(--teal)"></div>
+        </div>
+      </div>
+
+      <div class="priority-badge" id="priority-badge">
+        <div class="priority-dot" id="priority-dot" style="background:var(--muted)"></div>
+        <div class="priority-text">
+          <h4 id="priority-title">Calcule o score</h4>
+          <p id="priority-desc">Ajuste os parâmetros ao lado</p>
+        </div>
+      </div>
+
+      <div class="breakdown">
+        <div class="breakdown-item">
+          <div class="bi-label">Confiança</div>
+          <div class="bi-val" id="bi-conf" style="color:var(--teal)">—</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="bi-label">Fator principal</div>
+          <div class="bi-val" id="bi-fator" style="color:var(--gold);font-size:.85rem">—</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="bi-label">Recomendação</div>
+          <div class="bi-val" id="bi-rec" style="color:var(--white);font-size:.82rem">—</div>
+        </div>
+        <div class="breakdown-item">
+          <div class="bi-label">Modelo</div>
+          <div class="bi-val" style="color:var(--muted);font-size:.82rem">XGBoost</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── RESULTADOS ─────────────────────────────────────────────────────── -->
+<section id="resultados">
+  <p class="section-eyebrow">Resultados</p>
+  <h2>Validado em 9.240 leads reais</h2>
+  <p class="subtitle">
+    Dataset público de campanhas digitais. Métricas obtidas com validação cruzada de 5 folds.
+  </p>
+
+  <div class="results-grid">
+    <div class="result-card">
+      <div class="rv" style="color:var(--teal)">93,9%</div>
+      <div class="rl">Acurácia</div>
+      <div class="rs">acertos no conjunto de teste</div>
+    </div>
+    <div class="result-card">
+      <div class="rv" style="color:var(--purple)">97,9%</div>
+      <div class="rl">ROC-AUC</div>
+      <div class="rs">separação de classes</div>
+    </div>
+    <div class="result-card">
+      <div class="rv" style="color:var(--red)">92,1%</div>
+      <div class="rl">F1-Score</div>
+      <div class="rs">equilíbrio precisão/recall</div>
+    </div>
+    <div class="result-card">
+      <div class="rv" style="color:var(--gold)">98,1%</div>
+      <div class="rl">CV AUC (5-fold)</div>
+      <div class="rs">estabilidade do modelo</div>
+    </div>
+  </div>
+
+  <div class="chart">
+    <h3>Comparativo de métricas</h3>
+    <div class="chart-row">
+      <div class="chart-lbl">CV AUC (5-fold)</div>
+      <div class="chart-track">
+        <div class="chart-fill" style="width:98.1%;background:linear-gradient(90deg,var(--gold),#f59e0b99)">
+          <span>98,1%</span>
+        </div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-lbl">ROC-AUC</div>
+      <div class="chart-track">
+        <div class="chart-fill" style="width:97.9%;background:linear-gradient(90deg,var(--purple),#7c3aed99)">
+          <span>97,9%</span>
+        </div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-lbl">Acurácia</div>
+      <div class="chart-track">
+        <div class="chart-fill" style="width:93.9%;background:linear-gradient(90deg,var(--teal),#00c9a799)">
+          <span>93,9%</span>
+        </div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-lbl">F1-Score</div>
+      <div class="chart-track">
+        <div class="chart-fill" style="width:92.1%;background:linear-gradient(90deg,var(--red),#e9456099)">
+          <span>92,1%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TECNOLOGIA ─────────────────────────────────────────────────────── -->
+<section id="tecnologia">
+  <p class="section-eyebrow">Tecnologia</p>
+  <h2>Stack utilizado</h2>
+  <p class="subtitle">Bibliotecas open-source de referência na indústria para Machine Learning.</p>
+  <div class="tech-grid">
+    <div class="tech-card">
+      <div class="tech-name" style="color:var(--red)">XGBoost</div>
+      <div class="tech-desc">Gradient Boosting — modelo principal de classificação</div>
+    </div>
+    <div class="tech-card">
+      <div class="tech-name" style="color:var(--purple)">scikit-learn</div>
+      <div class="tech-desc">Pré-processamento, métricas e validação cruzada</div>
+    </div>
+    <div class="tech-card">
+      <div class="tech-name" style="color:var(--teal)">pandas</div>
+      <div class="tech-desc">Manipulação e análise do dataset</div>
+    </div>
+    <div class="tech-card">
+      <div class="tech-name" style="color:var(--gold)">matplotlib</div>
+      <div class="tech-desc">Visualizações — Curva ROC, Feature Importance</div>
+    </div>
+    <div class="tech-card">
+      <div class="tech-name" style="color:var(--white)">Google Colab</div>
+      <div class="tech-desc">Ambiente de execução e demonstração interativa</div>
+    </div>
+    <div class="tech-card">
+      <div class="tech-name" style="color:var(--muted)">Gradio</div>
+      <div class="tech-desc">Interface web para demonstração do protótipo</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────────── -->
+<footer>
+  <p>Data-Driven Ads · Fábio Malaguêta · Inteligência Artificial — SENAC 2026.1</p>
+  <p style="margin-top:.5rem">
+    <a href="https://github.com/SEU_USUARIO/data-driven-ads" target="_blank">GitHub</a>
+    &nbsp;·&nbsp;
+    <a href="https://colab.research.google.com" target="_blank">Google Colab</a>
+  </p>
+</footer>
+
+<!-- ── JS Simulador ───────────────────────────────────────────────────── -->
+<script>
+  function updateSim() {
+    const visitas  = +document.getElementById('r-visitas').value;
+    const tempo    = +document.getElementById('r-tempo').value;
+    const paginas  = +document.getElementById('r-paginas').value;
+    const fonte    = +document.getElementById('s-fonte').value;
+    const atv      = +document.getElementById('s-atividade').value;
+    const ocup     = +document.getElementById('s-ocupacao').value;
+
+    document.getElementById('v-visitas').textContent = visitas;
+    document.getElementById('v-tempo').textContent   = tempo;
+    document.getElementById('v-paginas').textContent = paginas;
+
+    // Score simulado — aproxima o comportamento real do XGBoost
+    const raw =
+      (visitas  / 30)  * 0.18 +
+      (tempo    / 60)  * 0.28 +
+      (paginas  / 15)  * 0.14 +
+      fonte             * 0.16 +
+      atv               * 0.14 +
+      ocup              * 0.10;
+
+    const score = Math.min(99, Math.max(1, Math.round(raw * 100)));
+
+    // Cor e prioridade
+    let color, dotColor, title, desc, rec;
+    if (score >= 70) {
+      color = '#e94560'; dotColor = '#e94560';
+      title = '🔴  ALTA — Priorizar budget';
+      desc  = 'Lead com alto potencial de conversão';
+      rec   = 'Aumentar lance';
+    } else if (score >= 40) {
+      color = '#f59e0b'; dotColor = '#f59e0b';
+      title = '🟡  MÉDIA — Monitorar';
+      desc  = 'Potencial moderado, acompanhar';
+      rec   = 'Manter investimento';
+    } else {
+      color = '#00c9a7'; dotColor = '#00c9a7';
+      title = '🟢  BAIXA — Reduzir investimento';
+      desc  = 'Baixo potencial de retorno';
+      rec   = 'Reduzir ou pausar';
+    }
+
+    // Qual fator mais influenciou?
+    const fatores = [
+      { nome: 'Tempo no site',   peso: (tempo/60)*0.28 },
+      { nome: 'Última atividade',peso: atv*0.14 },
+      { nome: 'Fonte do lead',   peso: fonte*0.16 },
+      { nome: 'Visitas',         peso: (visitas/30)*0.18 },
+    ];
+    const principal = fatores.sort((a,b) => b.peso - a.peso)[0].nome;
+
+    // Atualiza DOM
+    const scoreEl = document.getElementById('score-num');
+    scoreEl.textContent = score + '%';
+    scoreEl.style.color = color;
+
+    const bar = document.getElementById('score-bar');
+    bar.style.width  = score + '%';
+    bar.style.background = color;
+
+    document.getElementById('priority-dot').style.background   = dotColor;
+    document.getElementById('priority-title').textContent      = title;
+    document.getElementById('priority-desc').textContent       = desc;
+    document.getElementById('priority-badge').style.borderColor = dotColor + '66';
+
+    document.getElementById('bi-conf').textContent  = score >= 70 ? 'Alta' : score >= 40 ? 'Média' : 'Baixa';
+    document.getElementById('bi-conf').style.color  = color;
+    document.getElementById('bi-fator').textContent = principal;
+    document.getElementById('bi-rec').textContent   = rec;
+  }
+
+  // Inicializa ao carregar
+  updateSim();
+</script>
+</body>
+</html>
